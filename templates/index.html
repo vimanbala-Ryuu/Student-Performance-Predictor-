@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>EduPredict Dashboard</title>
+<link rel="stylesheet" href="/static/css/style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <div class="logo-title">EduPredict</div>
+      <div class="logo-sub">ML Dashboard</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="nav-item active" onclick="showTab('dashboard',this)"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="nav-item" onclick="showTab('predict',this)"><span class="nav-icon">🔮</span> Predict Student</a>
+    <a class="nav-item" onclick="showTab('classes',this)"><span class="nav-icon">🏫</span> My Classes</a>
+    <a class="nav-item" onclick="showTab('models',this)"><span class="nav-icon">🤖</span> ML Models</a>
+    <a class="nav-item" onclick="showTab('features',this)"><span class="nav-icon">📈</span> Feature Insights</a>
+    <a class="nav-item" onclick="showTab('about',this)"><span class="nav-icon">ℹ️</span> About</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="userNameDisplay">Loading…</div>
+        <div class="user-email" id="userEmailDisplay"></div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">⏻ Sign Out</button>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard Overview</div>
+    <div class="topbar-right">
+      <div class="status-pill">🟢 Models Active</div>
+    </div>
+  </header>
+
+  <!-- ── DASHBOARD TAB ── -->
+  <section class="tab-content active" id="tab-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card blue"><div class="stat-icon">🏫</div><div class="stat-val" id="s-classes">—</div><div class="stat-label">My Classes</div></div>
+      <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-val" id="s-students">—</div><div class="stat-label">My Students</div></div>
+      <div class="stat-card purple"><div class="stat-icon">🏆</div><div class="stat-val" id="s-accuracy">—</div><div class="stat-label">Best ML Accuracy</div></div>
+      <div class="stat-card orange"><div class="stat-icon">🚨</div><div class="stat-val" id="s-atrisk">—</div><div class="stat-label">At-Risk Students</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <div class="chart-header"><span class="chart-title">Model Accuracy Comparison</span><span class="chart-badge">Real UCI Data</span></div>
+        <canvas id="accuracyChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><span class="chart-title">My Students — Grade Distribution</span></div>
+        <div id="gradeChartWrap"><canvas id="gradeChart" height="200"></canvas></div>
+        <div id="gradeChartEmpty" class="empty-state" style="display:none">
+          <div class="empty-icon">📊</div>
+          <div>Add students to see grade distribution</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-row">
+      <div class="risk-card low"><div class="risk-val" id="r-low">—</div><div class="risk-label">🟢 Low Risk</div></div>
+      <div class="risk-card medium"><div class="risk-val" id="r-med">—</div><div class="risk-label">🟡 Medium Risk</div></div>
+      <div class="risk-card high"><div class="risk-val" id="r-high">—</div><div class="risk-label">🔴 High Risk</div></div>
+    </div>
+
+    <div class="info-banner">
+      <div class="banner-icon">🎯</div>
+      <div>
+        <div class="banner-title">Trained on UCI Student Performance Dataset</div>
+        <div class="banner-desc">
+          <span class="badge-info">📐 Math: 395 students</span>
+          <span class="badge-info">📖 Portuguese: 649 students</span>
+          <span class="badge-info">🧬 33 features</span>
+          <span class="badge high">High ≥15</span>
+          <span class="badge medium">Medium 10–14</span>
+          <span class="badge low">Low &lt;10</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PREDICT TAB ── -->
+  <section class="tab-content" id="tab-predict">
+    <div class="predict-layout">
+      <div class="form-panel">
+        <div class="panel-header">Student Information</div>
+        <div id="predictForm">
+          <div class="form-section-title">📚 Academic Grades</div>
+          <div class="form-row">
+            <div class="form-group"><label>G1 — First Period <span class="rh">(0–20)</span></label><input type="range" min="0" max="20" value="12" id="G1" oninput="updateSlider('G1')"/><div class="slider-val" id="G1-val">12</div></div>
+            <div class="form-group"><label>G2 — Second Period <span class="rh">(0–20)</span></label><input type="range" min="0" max="20" value="13" id="G2" oninput="updateSlider('G2')"/><div class="slider-val" id="G2-val">13</div></div>
+          </div>
+
+          <div class="form-section-title">👤 Personal</div>
+          <div class="form-row">
+            <div class="form-group"><label>Gender</label><select id="sex"><option value="M">Male</option><option value="F">Female</option></select></div>
+            <div class="form-group"><label>Age <span class="rh">(15–22)</span></label><input type="range" min="15" max="22" value="17" id="age" oninput="updateSlider('age')"/><div class="slider-val" id="age-val">17</div></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Address</label><select id="address"><option value="U">Urban</option><option value="R">Rural</option></select></div>
+            <div class="form-group"><label>School</label><select id="school"><option value="GP">Gabriel Pereira (GP)</option><option value="MS">Mousinho da Silveira (MS)</option></select></div>
+          </div>
+
+          <div class="form-section-title">📖 Study Habits</div>
+          <div class="form-row">
+            <div class="form-group"><label>Study Time <span class="rh">(1–4)</span></label><input type="range" min="1" max="4" value="2" id="studytime" oninput="updateSlider('studytime')"/><div class="slider-val" id="studytime-val">2</div></div>
+            <div class="form-group"><label>Past Failures <span class="rh">(0–3)</span></label><input type="range" min="0" max="3" value="0" id="failures" oninput="updateSlider('failures')"/><div class="slider-val" id="failures-val">0</div></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Absences <span class="rh">(0–30)</span></label><input type="range" min="0" max="30" value="3" id="absences" oninput="updateSlider('absences')"/><div class="slider-val" id="absences-val">3</div></div>
+            <div class="form-group"><label>Wants Higher Education?</label><select id="higher"><option value="yes">Yes</option><option value="no">No</option></select></div>
+          </div>
+
+          <div class="form-section-title">🏠 Family & Social</div>
+          <div class="form-row">
+            <div class="form-group"><label>Mother's Education <span class="rh">(0–4)</span></label><input type="range" min="0" max="4" value="2" id="Medu" oninput="updateSlider('Medu')"/><div class="slider-val" id="Medu-val">2</div></div>
+            <div class="form-group"><label>Father's Education <span class="rh">(0–4)</span></label><input type="range" min="0" max="4" value="2" id="Fedu" oninput="updateSlider('Fedu')"/><div class="slider-val" id="Fedu-val">2</div></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Alcohol Workday <span class="rh">(1–5)</span></label><input type="range" min="1" max="5" value="1" id="Dalc" oninput="updateSlider('Dalc')"/><div class="slider-val" id="Dalc-val">1</div></div>
+            <div class="form-group"><label>Alcohol Weekend <span class="rh">(1–5)</span></label><input type="range" min="1" max="5" value="1" id="Walc" oninput="updateSlider('Walc')"/><div class="slider-val" id="Walc-val">1</div></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Health <span class="rh">(1–5)</span></label><input type="range" min="1" max="5" value="3" id="health" oninput="updateSlider('health')"/><div class="slider-val" id="health-val">3</div></div>
+            <div class="form-group"><label>Family Relationship <span class="rh">(1–5)</span></label><input type="range" min="1" max="5" value="4" id="famrel" oninput="updateSlider('famrel')"/><div class="slider-val" id="famrel-val">4</div></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Internet Access?</label><select id="internet"><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="form-group"><label>School Support?</label><select id="schoolsup"><option value="no">No</option><option value="yes">Yes</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Family Size</label><select id="famsize"><option value="GT3">More than 3</option><option value="LE3">≤ 3</option></select></div>
+            <div class="form-group"><label>Subject</label><select id="subject"><option value="Math">Math</option><option value="Portuguese">Portuguese</option></select></div>
+          </div>
+
+          <!-- hidden defaults -->
+          <input type="hidden" id="Pstatus" value="T"/>
+          <input type="hidden" id="Mjob" value="other"/>
+          <input type="hidden" id="Fjob" value="other"/>
+          <input type="hidden" id="reason" value="course"/>
+          <input type="hidden" id="guardian" value="mother"/>
+          <input type="hidden" id="famsup" value="yes"/>
+          <input type="hidden" id="paid" value="no"/>
+          <input type="hidden" id="activities" value="no"/>
+          <input type="hidden" id="nursery" value="yes"/>
+          <input type="hidden" id="romantic" value="no"/>
+          <input type="hidden" id="traveltime" value="1"/>
+          <input type="hidden" id="freetime" value="3"/>
+          <input type="hidden" id="goout" value="3"/>
+
+          <button class="predict-btn" onclick="runPrediction()">🔮 Predict Performance</button>
+        </div>
+      </div>
+
+      <div class="result-panel" id="resultPanel">
+        <div class="result-placeholder" id="resultPlaceholder">
+          <div class="placeholder-icon">🔮</div>
+          <div class="placeholder-text">Fill in the student details and click Predict</div>
+        </div>
+        <div id="resultContent" style="display:none">
+          <div class="result-header">
+            <div class="result-title">Prediction Result</div>
+            <div class="risk-badge" id="riskBadge">—</div>
+          </div>
+          <div class="grade-circle" id="gradeCircle">
+            <div class="grade-label" id="gradeLabel">—</div>
+            <div class="grade-sub" id="gradeSub">—</div>
+          </div>
+          <div class="g3-est">Estimated G3: <span id="g3Est">—</span> / 20</div>
+          <div class="model-breakdown">
+            <div class="breakdown-title">All Models</div>
+            <div id="modelBreakdown"></div>
+          </div>
+          <div class="prob-chart-wrap">
+            <div class="breakdown-title">Probability Distribution</div>
+            <canvas id="probChart" height="160"></canvas>
+          </div>
+          <div class="advice-box" id="adviceBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CLASSES TAB ── -->
+  <section class="tab-content" id="tab-classes">
+    <div class="classes-header">
+      <div class="panel-header" style="margin:0">My Classes</div>
+      <button class="action-btn" onclick="openClassModal()">＋ New Class</button>
+    </div>
+
+    <div id="classesList" class="classes-grid">
+      <div class="empty-state"><div class="empty-icon">🏫</div><div>No classes yet. Create your first class!</div></div>
+    </div>
+
+    <!-- ── STUDENTS VIEW (within a class) ── -->
+    <div id="studentsView" style="display:none">
+      <div class="students-header">
+        <button class="back-btn" onclick="closeStudentsView()">← Back to Classes</button>
+        <div class="class-title-bar">
+          <span class="class-name-display" id="currentClassName"></span>
+          <span class="class-subject-badge" id="currentClassSubject"></span>
+        </div>
+        <div class="students-actions">
+          <button class="action-btn" onclick="openAddStudentModal()">＋ Add Student</button>
+          <button class="action-btn danger" onclick="deleteCurrentClass()">🗑 Delete Class</button>
+        </div>
+      </div>
+
+      <div class="class-summary" id="classSummary"></div>
+
+      <div id="studentsTable" class="students-table-wrap">
+        <div class="empty-state"><div class="empty-icon">👥</div><div>No students yet. Add your first student!</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── MODELS TAB ── -->
+  <section class="tab-content" id="tab-models">
+    <div class="panel-header">ML Models — Trained on Real UCI Data</div>
+    <div class="models-grid" id="modelsGrid"></div>
+    <div class="chart-card full-width" style="margin-top:2rem">
+      <div class="chart-header"><span class="chart-title">Metrics Comparison</span></div>
+      <canvas id="metricsChart" height="200"></canvas>
+    </div>
+  </section>
+
+  <!-- ── FEATURES TAB ── -->
+  <section class="tab-content" id="tab-features">
+    <div class="panel-header">Feature Importance — Random Forest</div>
+    <div class="chart-card full-width">
+      <canvas id="featureChart" height="300"></canvas>
+    </div>
+    <div class="key-findings">
+      <div class="kf-title">🔑 Key Findings from Real Data</div>
+      <div class="kf-grid">
+        <div class="kf-card"><div class="kf-icon">📖</div><div class="kf-text">Past grades (G1, G2) are the <strong>strongest predictors</strong> of final performance</div></div>
+        <div class="kf-card"><div class="kf-icon">🍺</div><div class="kf-text">Alcohol consumption & absences <strong>significantly correlate</strong> with low grades</div></div>
+        <div class="kf-card"><div class="kf-icon">👨‍👩‍👧</div><div class="kf-text">Family support & aspiration for higher education <strong>boost</strong> predicted performance</div></div>
+        <div class="kf-card"><div class="kf-icon">🏫</div><div class="kf-text">School choice (GP vs MS) and mother's education show <strong>notable influence</strong></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ABOUT TAB ── -->
+  <section class="tab-content" id="tab-about">
+    <div class="about-hero">
+      <div class="about-icon">🎓</div>
+      <h1>Student Performance Prediction</h1>
+      <p>Leveraging AI to identify at-risk students & drive academic success</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-card"><div class="about-card-icon">🎯</div><div class="about-card-title">Problem Statement</div><p>~30% dropout rate globally. 40%+ at-risk students go unidentified until it's too late. Traditional methods rely on end-of-term results — too late for intervention.</p></div>
+      <div class="about-card"><div class="about-card-icon">📦</div><div class="about-card-title">Dataset</div><p>UCI Machine Learning Repository — real Student Performance Dataset. 395 Math + 649 Portuguese students, 33 features. Combined = 1,044 records for training.</p></div>
+      <div class="about-card"><div class="about-card-icon">⚙️</div><div class="about-card-title">Methodology</div><p>Pipeline: Collection → Preprocessing → EDA → Feature Engineering → Model Training → Evaluation. 5 ML models with cross-validation.</p></div>
+      <div class="about-card"><div class="about-card-icon">🚀</div><div class="about-card-title">Future Scope</div><p>Real-time LMS integration. LSTM for temporal grade prediction. Transfer learning across institutions. Multi-lingual support and parent engagement portal.</p></div>
+    </div>
+    <div class="pipeline-section">
+      <div class="pipeline-title">🔄 ML Pipeline</div>
+      <div class="pipeline">
+        <div class="pipe-step"><div class="pipe-num">1</div><div class="pipe-label">Data Collection</div></div><div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-num">2</div><div class="pipe-label">Preprocessing</div></div><div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-num">3</div><div class="pipe-label">EDA</div></div><div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-num">4</div><div class="pipe-label">Feature Eng.</div></div><div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-num">5</div><div class="pipe-label">Model Training</div></div><div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-num">6</div><div class="pipe-label">Evaluation</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══ MODALS ══ -->
+<!-- Class modal -->
+<div class="modal-overlay" id="classModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header"><span id="classModalTitle">New Class</span><button class="modal-close" onclick="closeModal('classModal')">✕</button></div>
+    <div class="form-group"><label>Class Name</label><input type="text" id="className" placeholder="e.g. Grade 10 — Section A"/></div>
+    <div class="form-group"><label>Subject</label>
+      <select id="classSubject">
+        <option value="Math">Math</option><option value="Portuguese">Portuguese</option>
+        <option value="Science">Science</option><option value="General">General</option>
+      </select>
+    </div>
+    <div class="modal-error" id="classError"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('classModal')">Cancel</button>
+      <button class="btn-primary" id="classModalBtn" onclick="saveClass()">Create Class</button>
+    </div>
+  </div>
+</div>
+
+<!-- Student modal -->
+<div class="modal-overlay" id="studentModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span id="studentModalTitle">Add Student</span><button class="modal-close" onclick="closeModal('studentModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Student Name</label><input type="text" id="sName" placeholder="Full name"/></div>
+      <div class="modal-form-grid">
+        <div class="form-group"><label>G1 (0–20)</label><input type="number" id="sG1" min="0" max="20" value="12"/></div>
+        <div class="form-group"><label>G2 (0–20)</label><input type="number" id="sG2" min="0" max="20" value="13"/></div>
+        <div class="form-group"><label>Gender</label><select id="sSex"><option value="M">Male</option><option value="F">Female</option></select></div>
+        <div class="form-group"><label>Age</label><input type="number" id="sAge" min="15" max="22" value="17"/></div>
+        <div class="form-group"><label>Address</label><select id="sAddress"><option value="U">Urban</option><option value="R">Rural</option></select></div>
+        <div class="form-group"><label>Study Time (1–4)</label><input type="number" id="sStudytime" min="1" max="4" value="2"/></div>
+        <div class="form-group"><label>Failures (0–3)</label><input type="number" id="sFailures" min="0" max="3" value="0"/></div>
+        <div class="form-group"><label>Absences (0–30)</label><input type="number" id="sAbsences" min="0" max="30" value="3"/></div>
+        <div class="form-group"><label>Mother's Edu (0–4)</label><input type="number" id="sMedu" min="0" max="4" value="2"/></div>
+        <div class="form-group"><label>Father's Edu (0–4)</label><input type="number" id="sFedu" min="0" max="4" value="2"/></div>
+        <div class="form-group"><label>Dalc (1–5)</label><input type="number" id="sDalc" min="1" max="5" value="1"/></div>
+        <div class="form-group"><label>Walc (1–5)</label><input type="number" id="sWalc" min="1" max="5" value="1"/></div>
+        <div class="form-group"><label>Health (1–5)</label><input type="number" id="sHealth" min="1" max="5" value="3"/></div>
+        <div class="form-group"><label>Family Rel (1–5)</label><input type="number" id="sFamrel" min="1" max="5" value="4"/></div>
+        <div class="form-group"><label>Higher Edu?</label><select id="sHigher"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div class="form-group"><label>Internet?</label><select id="sInternet"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div class="form-group"><label>School Support?</label><select id="sSchoolsup"><option value="no">No</option><option value="yes">Yes</option></select></div>
+        <div class="form-group"><label>Family Size</label><select id="sFamsize"><option value="GT3">GT3</option><option value="LE3">LE3</option></select></div>
+        <div class="form-group"><label>School</label><select id="sSchool"><option value="GP">GP</option><option value="MS">MS</option></select></div>
+        <div class="form-group"><label>Subject</label><select id="sSubject"><option value="Math">Math</option><option value="Portuguese">Portuguese</option></select></div>
+      </div>
+    </div>
+    <div class="modal-error" id="studentError"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('studentModal')">Cancel</button>
+      <button class="btn-primary" id="studentModalBtn" onclick="saveStudent()">Add Student</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

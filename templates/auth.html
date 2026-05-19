@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% if mode=='login' %}Sign In{% else %}Create Account{% endif %} — EduPredict</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#161b27;--bg3:#1e2538;
+  --border:#2a3049;--accent:#6c63ff;--accent2:#00d4aa;--accent3:#ff6b6b;
+  --text:#e8eaf6;--muted:#7c8299;--radius:12px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);
+     min-height:100vh;display:flex;align-items:center;justify-content:center;
+     background-image:radial-gradient(ellipse at 20% 50%,rgba(108,99,255,.08) 0,transparent 60%),
+                      radial-gradient(ellipse at 80% 20%,rgba(0,212,170,.06) 0,transparent 50%);}
+.card{width:420px;background:var(--bg2);border:1px solid var(--border);
+      border-radius:var(--radius);padding:2.5rem;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.logo{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;justify-content:center;}
+.logo-icon{font-size:2.2rem;}
+.logo-title{font-size:1.4rem;font-weight:800;color:var(--accent);}
+.logo-sub{font-size:.75rem;color:var(--muted);}
+h2{font-size:1.25rem;font-weight:700;margin-bottom:.4rem;text-align:center;}
+.sub{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:1.75rem;}
+.form-group{margin-bottom:1rem;}
+label{display:block;font-size:.8rem;color:var(--muted);font-weight:500;margin-bottom:.4rem;}
+input[type=text],input[type=email],input[type=password]{
+  width:100%;padding:.65rem .9rem;background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:.9rem;outline:none;transition:border-color .2s;}
+input:focus{border-color:var(--accent);}
+.btn{width:100%;padding:.8rem;background:linear-gradient(135deg,var(--accent),#9c8fff);
+     color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;
+     cursor:pointer;margin-top:.5rem;transition:transform .15s,box-shadow .15s;}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(108,99,255,.4);}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.divider{display:flex;align-items:center;gap:1rem;margin:1.25rem 0;color:var(--muted);font-size:.8rem;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.alt-link{text-align:center;font-size:.85rem;color:var(--muted);}
+.alt-link a{color:var(--accent);text-decoration:none;font-weight:600;}
+.alt-link a:hover{text-decoration:underline;}
+.error-msg{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);
+           color:var(--accent3);padding:.65rem .9rem;border-radius:8px;
+           font-size:.85rem;margin-bottom:1rem;display:none;}
+.tabs{display:flex;background:var(--bg3);border-radius:8px;padding:4px;gap:4px;margin-bottom:1.75rem;}
+.tab-btn{flex:1;padding:.5rem;background:none;border:none;color:var(--muted);
+         font-size:.875rem;font-weight:600;cursor:pointer;border-radius:6px;transition:all .2s;}
+.tab-btn.active{background:var(--accent);color:#fff;}
+.strength-bar{height:3px;border-radius:99px;margin-top:.4rem;transition:all .3s;background:var(--border);}
+.hint{font-size:.72rem;color:var(--muted);margin-top:.3rem;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <div class="logo-title">EduPredict</div>
+      <div class="logo-sub">ML-Powered Student Analytics</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn {% if mode=='login' %}active{% endif %}" onclick="switchTab('login')">Sign In</button>
+    <button class="tab-btn {% if mode=='register' %}active{% endif %}" onclick="switchTab('register')">Create Account</button>
+  </div>
+
+  <!-- LOGIN FORM -->
+  <div id="loginForm" style="display:{% if mode=='login' %}block{% else %}none{% endif %}">
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to your EduPredict account</p>
+    <div class="error-msg" id="loginError"></div>
+    <div class="form-group">
+      <label>Username or Email</label>
+      <input type="text" id="loginId" placeholder="Enter username or email" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPw" placeholder="Enter password" autocomplete="current-password"/>
+    </div>
+    <button class="btn" onclick="doLogin()">Sign In</button>
+  </div>
+
+  <!-- REGISTER FORM -->
+  <div id="registerForm" style="display:{% if mode=='register' %}block{% else %}none{% endif %}">
+    <h2>Create account</h2>
+    <p class="sub">Join EduPredict and start tracking student performance</p>
+    <div class="error-msg" id="regError"></div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="regUsername" placeholder="Choose a username" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="regEmail" placeholder="Your email address" autocomplete="email"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="regPw" placeholder="Min. 6 characters" autocomplete="new-password"
+             oninput="checkStrength(this.value)"/>
+      <div class="strength-bar" id="strengthBar"></div>
+      <div class="hint" id="strengthHint"></div>
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input type="password" id="regPw2" placeholder="Repeat password" autocomplete="new-password"/>
+    </div>
+    <button class="btn" onclick="doRegister()">Create Account</button>
+  </div>
+</div>
+
+<script>
+function switchTab(mode) {
+  const isLogin = mode === 'login';
+  document.getElementById('loginForm').style.display    = isLogin ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = isLogin ? 'none'  : 'block';
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (i===0) === isLogin);
+  });
+  window.history.replaceState({}, '', isLogin ? '/login' : '/register');
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function doLogin() {
+  const btn = document.querySelector('#loginForm .btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  document.getElementById('loginError').style.display = 'none';
+  const res = await fetch('/api/auth/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      login:    document.getElementById('loginId').value,
+      password: document.getElementById('loginPw').value,
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { window.location.href = '/dashboard'; }
+  else { showError('loginError', data.error || 'Login failed'); btn.disabled=false; btn.textContent='Sign In'; }
+}
+
+async function doRegister() {
+  const btn = document.querySelector('#registerForm .btn');
+  const pw  = document.getElementById('regPw').value;
+  const pw2 = document.getElementById('regPw2').value;
+  if (pw !== pw2) { showError('regError', 'Passwords do not match'); return; }
+  btn.disabled=true; btn.textContent='Creating account…';
+  document.getElementById('regError').style.display = 'none';
+  const res = await fetch('/api/auth/register', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      username: document.getElementById('regUsername').value,
+      email:    document.getElementById('regEmail').value,
+      password: pw,
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { window.location.href = '/dashboard'; }
+  else { showError('regError', data.error || 'Registration failed'); btn.disabled=false; btn.textContent='Create Account'; }
+}
+
+function checkStrength(pw) {
+  const bar  = document.getElementById('strengthBar');
+  const hint = document.getElementById('strengthHint');
+  let score = 0;
+  if (pw.length >= 6)  score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^a-zA-Z0-9]/.test(pw)) score++;
+  const labels  = ['','Weak','Fair','Good','Strong','Very Strong'];
+  const colors  = ['','#ff6b6b','#ffd93d','#ffd93d','#00d4aa','#6c63ff'];
+  bar.style.width   = (score * 20) + '%';
+  bar.style.background = colors[score] || 'var(--border)';
+  hint.textContent  = score ? labels[score] : '';
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const loginVisible = document.getElementById('loginForm').style.display !== 'none';
+    loginVisible ? doLogin() : doRegister();
+  }
+});
+</script>
+</body>
+</html>

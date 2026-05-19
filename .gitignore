@@ -1,0 +1,14 @@
+# Environments
+.env
+venv/
+venv-1/   
+env/
+
+# Python caching
+__pycache__/
+*.pyc
+
+# Database
+instance/
+*.db
+*.sqlite3
